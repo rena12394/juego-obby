@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#05060a" />
+  <title>NEON TITAN OBBY — Three.js</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <style>
+    :root{--cyan:#63f6ff;--pink:#ff4fd8;--yellow:#ffe45c;--bg:#05060a;--panel:rgba(7,10,18,.72)}
+    *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Arial;color:white}
+    canvas{display:block;width:100%;height:100%}
+    #hud{position:fixed;inset:0;pointer-events:none;z-index:5}
+    .topbar{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:18px}
+    .glass{background:linear-gradient(180deg,rgba(15,19,33,.82),rgba(6,8,16,.66));border:1px solid rgba(255,255,255,.13);box-shadow:0 18px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(16px);border-radius:16px}
+    #stats{padding:12px 14px;min-width:240px}
+    .row{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+    .meter{height:7px;background:rgba(255,255,255,.1);border-radius:999px;overflow:hidden;margin-top:8px}
+    .meter>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#51ff8a,#ffe45c);box-shadow:0 0 18px rgba(81,255,138,.45)}
+    #objectives{padding:12px 14px;min-width:255px;text-align:right;font-size:13px;line-height:1.65;color:#dbe5ff}
+    #objectives b{color:white}
+    #crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%)}
+    #crosshair:before,#crosshair:after{content:"";position:absolute;background:white;box-shadow:0 0 8px rgba(99,246,255,.8)}
+    #crosshair:before{width:18px;height:2px;left:0;top:8px}#crosshair:after{width:2px;height:18px;left:8px;top:0}
+    #prompt{position:absolute;left:50%;bottom:13%;transform:translateX(-50%);padding:10px 14px;border-radius:12px;background:rgba(5,7,12,.78);border:1px solid rgba(99,246,255,.4);font-weight:800;letter-spacing:.04em;opacity:0;transition:.2s;white-space:nowrap}
+    #prompt.show{opacity:1}.key{display:inline-grid;place-items:center;min-width:27px;height:27px;padding:0 7px;border-radius:7px;background:#eef6ff;color:#060910;margin-right:7px;box-shadow:0 3px 0 #98a8ba}
+    #bossHud{position:absolute;left:50%;top:28px;transform:translateX(-50%);width:min(680px,70vw);display:none;text-align:center}
+    #bossHud h2{margin:0 0 8px;font-size:15px;letter-spacing:.22em;text-transform:uppercase;text-shadow:0 0 20px #ff4f68}
+    #bossBar{height:13px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+    #bossFill{height:100%;width:100%;background:linear-gradient(90deg,#ff335a,#ff8a4c);box-shadow:0 0 24px #ff335a}
+    #toast{position:absolute;left:50%;top:22%;transform:translate(-50%,-20px);opacity:0;padding:12px 18px;font-weight:900;border-radius:14px;background:rgba(8,10,18,.82);border:1px solid rgba(255,255,255,.15);transition:.25s;letter-spacing:.06em;text-align:center}
+    #toast.show{opacity:1;transform:translate(-50%,0)}
+    #menu{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:radial-gradient(circle at 50% 30%,rgba(59,80,255,.18),transparent 35%),linear-gradient(180deg,rgba(2,4,10,.74),rgba(2,3,8,.94));backdrop-filter:blur(8px)}
+    .menuCard{width:min(720px,92vw);padding:34px;border-radius:26px;background:linear-gradient(160deg,rgba(16,22,39,.9),rgba(6,8,16,.86));border:1px solid rgba(255,255,255,.15);box-shadow:0 35px 120px rgba(0,0,0,.62)}
+    .eyebrow{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--cyan);font-weight:900}
+    h1{font-size:clamp(42px,8vw,86px);line-height:.88;margin:14px 0 18px;letter-spacing:-.06em;text-transform:uppercase}.grad{background:linear-gradient(90deg,#fff,#8af9ff 45%,#ff6ee5);-webkit-background-clip:text;color:transparent}
+    .lead{max-width:580px;color:#c7d0e5;font-size:16px;line-height:1.65;margin-bottom:24px}
+    .controls{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:20px 0 28px}.control{padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.04);font-size:12px;color:#bfc9df}.control b{display:block;color:white;margin-bottom:3px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}.btn{pointer-events:auto;border:0;border-radius:12px;padding:13px 18px;font-weight:900;cursor:pointer;letter-spacing:.04em}.btnPrimary{background:linear-gradient(90deg,#63f6ff,#8a7dff);color:#071018;box-shadow:0 0 35px rgba(99,246,255,.25)}.btnGhost{background:rgba(255,255,255,.08);color:white;border:1px solid rgba(255,255,255,.14)}
+    #toolbar{position:absolute;right:18px;bottom:18px;display:flex;gap:8px;pointer-events:auto}.mini{border:1px solid rgba(255,255,255,.14);background:rgba(7,10,18,.72);color:white;padding:9px 11px;border-radius:10px;cursor:pointer;font-weight:800;backdrop-filter:blur(12px)}
+    #death{position:fixed;inset:0;z-index:25;display:none;place-items:center;background:rgba(4,5,10,.72);backdrop-filter:blur(9px);text-align:center}#death h2{font-size:50px;margin:0 0 10px}#death p{color:#c6cde0}
+    #victory{position:fixed;inset:0;z-index:30;display:none;place-items:center;background:radial-gradient(circle,rgba(255,78,216,.16),rgba(2,4,10,.92) 55%);backdrop-filter:blur(10px);text-align:center}#victory h2{font-size:clamp(50px,10vw,110px);margin:0;background:linear-gradient(90deg,#fff,#63f6ff,#ff5bd9);-webkit-background-clip:text;color:transparent}
+    @media(max-width:700px){.controls{grid-template-columns:1fr 1fr}.topbar{padding:10px}.glass{border-radius:12px}#stats{min-width:0}#objectives{display:none}.menuCard{padding:24px}.lead{font-size:14px}}
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <div id="hud">
+    <div class="topbar">
+      <div id="stats" class="glass">
+        <div class="row"><span>VIDA</span><span id="hpText">100</span><span style="margin-left:auto">💎 <span id="crystalText">0/3</span></span></div>
+        <div class="meter"><i id="hpFill"></i></div>
+      </div>
+      <div id="objectives" class="glass"><b>OBJETIVO</b><br><span id="objectiveText">Recoge 3 núcleos de energía.</span><br><span id="checkpointText">Checkpoint: Inicio</span></div>
+    </div>
+    <div id="bossHud"><h2>⚠ TITÁN NEXUS ⚠</h2><div id="bossBar"><div id="bossFill"></div></div></div>
+    <div id="crosshair"></div>
+    <div id="prompt"><span class="key">E</span><span id="promptText">Interactuar</span></div>
+    <div id="toast">MENSAJE</div>
+    <div id="toolbar">
+      <button class="mini" id="qualityBtn">ULTRA ✦</button>
+      <button class="mini" id="shotBtn">📸 4K</button>
+    </div>
+  </div>
+
+  <div id="menu">
+    <div class="menuCard">
+      <div class="eyebrow">THREE.JS · WEBGL 3D</div>
+      <h1><span class="grad">NEON<br>TITAN OBBY</span></h1>
+      <div class="lead">Cruza el obby, activa mecanismos, recoge los 3 núcleos y abre la cámara del Titán. Todo el escenario es 3D y puedes interactuar con objetos.</div>
+      <div class="controls">
+        <div class="control"><b>WASD</b>Moverse</div>
+        <div class="control"><b>ESPACIO</b>Saltar</div>
+        <div class="control"><b>SHIFT</b>Dash</div>
+        <div class="control"><b>E / CLICK</b>Interactuar / atacar</div>
+      </div>
+      <div class="actions"><button id="startBtn" class="btn btnPrimary">ENTRAR AL JUEGO</button><button id="howBtn" class="btn btnGhost">Meta: derrota al boss</button></div>
+    </div>
+  </div>
+
+  <div id="death"><div><h2>💥 CAÍSTE</h2><p>Regresando al último checkpoint…</p></div></div>
+  <div id="victory"><div><div class="eyebrow">MISIÓN COMPLETADA</div><h2>TITÁN DERROTADO</h2><p>Has terminado el prototipo del obby.</p><button id="restartBtn" class="btn btnPrimary">JUGAR OTRA VEZ</button></div></div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
